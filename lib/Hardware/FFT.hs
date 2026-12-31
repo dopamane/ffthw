@@ -1,3 +1,6 @@
+{-# LANGUAGE DataKinds #-}
+{-# LANGUAGE DeriveAnyClass #-}
+{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE NoImplicitPrelude #-}
 
 module Hardware.FFT () where
@@ -5,6 +8,18 @@ module Hardware.FFT () where
 import Clash.Prelude
 import Data.Complex
 import Data.Int
+
+data AGS=Idle|Busy deriving (Eq,Generic,NFDataX,Show)
+data AGU=AGU{ags::AGS,lvl::Index 5,idx::Index 16,tMask::BitVector 4}
+  deriving(Eq,Generic,NFDataX,Show)
+data AGI=AGI{start::Bool} deriving (Eq,Generic,NFDataX,Show)
+data AGO=AGO{aAddr::BitVector 5,bAddr::BitVector 5,tAddr::BitVector 4}
+  deriving(Eq,Generic,NFDataX,Show)
+
+aguT :: AGU -> AGI -> (AGU,AGO)
+aguT s@AGU{ags=Idle} AGI{start=False} = (s,AGO 0 0 0)
+aguT s@AGU{ags=Idle} AGI{start=True}  = (s{ags=Busy},AGO 0 0 0)
+aguT AGU{ags=Busy} _ = undefined
 
 dataAddr :: (Bits a, Num a)=> a -> (a,a)
 dataAddr j = (rotateL (j*2) 5,rotateL (j*2+1) 5)
