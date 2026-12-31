@@ -6,6 +6,9 @@ import Clash.Prelude
 import Data.Complex
 import Data.Int
 
+dataAddr :: (Bits a, Num a)=> a -> (a,a)
+dataAddr j = (rotateL (j*2) 5,rotateL (j*2+1) 5)
+
 -- | butterfly 5 cycle: twiddle,a,b
 bfu :: HiddenClockResetEnable dom => Signal dom (Complex Int16) -> Signal dom (Complex Int16)
   -> Signal dom (Complex Int16) -> Signal dom (Complex Int16, Complex Int16)
