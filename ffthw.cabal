@@ -22,7 +22,9 @@ library
   ghc-options:      -Wall -O2 -fexpose-all-unfoldings
   hs-source-dirs:   lib
   exposed-modules:  Hardware.FFT
-  build-depends:    base < 5
+  build-depends:
+    base < 5,
+    clash-prelude
 
 test-suite test
   default-language: Haskell2010
