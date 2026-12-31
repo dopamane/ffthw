@@ -21,11 +21,24 @@ adder x y =register(0:+0)$(:+)<$>r<*>i
     r = fmap realPart x + fmap realPart y
     i = fmap imagPart x + fmap imagPart y
 
-mult :: Signal dom (Complex Int16) -> Signal dom (Complex Int16) -> Signal dom (Complex Int32)
-mult = undefined
+-- | (a+bi)*(c+di)=(ac-bd)+(ad+bc)i
+mult :: HiddenClockResetEnable dom=>Signal dom (Complex Int16)
+  -> Signal dom (Complex Int16) -> Signal dom (Complex Int32)
+mult x y=register(0:+0)$register(0:+0)$(:+)<$>register 0 (ac-bd)<*>register 0 (ad+bc)
+  where
+    ac=register 0$ a*c
+    bd=register 0$ b*d
+    ad=register 0$ a*d
+    bc=register 0$ b*c
+    a=ext.realPart<$>x
+    b=ext.imagPart<$>x
+    c=ext.realPart<$>y
+    d=ext.realPart<$>y
+    ext=unpack.signExtend.pack
 
 chop :: Signal dom (Complex Int32) -> Signal dom (Complex Int16)
-chop= undefined
+chop c=(:+)<$>fmap (repack.realPart) c<*>fmap (repack.imagPart) c
+  where repack=unpack . slice d30 d15 . pack
 
 neg :: Signal dom (Complex Int16) -> Signal dom (Complex Int16)
-neg = undefined
+neg c = (:+)<$>fmap(negate.realPart)c<*>fmap(negate.imagPart)c
