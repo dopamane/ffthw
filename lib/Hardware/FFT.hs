@@ -24,7 +24,7 @@ aguT s@AGU{ags=Busy} _
   | idx s/=maxBound=(s{idx=idx s+1},AGO a b t False False)
   | lvl s/=maxBound=
     (s{lvl=lvl s+1,idx=0,mask=1+>>.mask s},AGO a b t False False)
-  | otherwise=(undefined,undefined)
+  | otherwise=(s{ags=Idle},AGO a b t False False)
   where
     j=bitCoerce (resize (idx s)::Index 32)
     a=v2bv$rotateLeft (bv2v$2*j) (lvl s)
@@ -67,3 +67,25 @@ chop c=(:+)<$>fmap (repack.realPart) c<*>fmap (repack.imagPart) c
 
 neg :: Signal dom (Complex Int16) -> Signal dom (Complex Int16)
 neg c = (:+)<$>fmap(negate.realPart)c<*>fmap(negate.imagPart)c
+
+mem :: HiddenClockResetEnable dom => Signal dom (Index 32)
+  -> Signal dom (Maybe (Index 32,BitVector 16)) ->
+  Signal dom (BitVector 16)
+mem = blockRam (replicate d32 0)
+
+mem2 :: HiddenClockResetEnable dom
+  => Signal dom (Index 32) -- ^ A read
+  -> Signal dom (Index 32) -- ^ B read
+  -> Signal dom (Maybe (Index 32,BitVector 16)) -- ^ write
+  -> Signal dom (BitVector 16,BitVector 16)
+mem2 aadr badr wrM = (,)<$>mem aadr wrM<*>mem badr wrM
+
+-- | (A,B)
+bank :: HiddenClockResetEnable dom
+  => Signal dom (Index 32,Index 32)
+  -> Signal dom (Maybe (Complex Int16, Complex Int16))
+  -> Signal dom (Complex Int16,Complex Int16)
+bank = undefined
+  where
+    real = mem2 undefined undefined undefined
+    imag = mem2 undefined undefined undefined
