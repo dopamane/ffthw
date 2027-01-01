@@ -85,7 +85,17 @@ bank :: HiddenClockResetEnable dom
   => Signal dom (Index 32,Index 32)
   -> Signal dom (Maybe (Complex Int16, Complex Int16))
   -> Signal dom (Complex Int16,Complex Int16)
-bank = undefined
+bank addrs wrM =(,)<$>a<*>b
   where
-    real = mem2 undefined undefined undefined
-    imag = mem2 undefined undefined undefined
+    (aadr,badr)=(fst<$>addrs,snd<$>addrs)
+    a = (:+)<$>fmap(unpack.fst)real<*>fmap(unpack.fst)imag
+    b = (:+)<$>fmap(unpack.snd)real<*>fmap(unpack.snd)imag
+    real = mem2 aadr badr $ (<|>) <$> wrRealAM <*> register Nothing wrRealBM
+    imag = mem2 aadr badr $ (<|>) <$> wrImagAM <*> register Nothing wrImagBM
+    wrRealAM = zipAddr <$> aadr <*> (fmap.fmap) (pack.realPart.fst) wrM
+    wrRealBM = zipAddr <$> badr <*> (fmap.fmap) (pack.realPart.snd) wrM
+    wrImagAM = zipAddr <$> aadr <*> (fmap.fmap) (pack.imagPart.fst) wrM
+    wrImagBM = zipAddr <$> badr <*> (fmap.fmap) (pack.imagPart.snd) wrM
+
+zipAddr :: Index 32 -> Maybe (BitVector 16) -> Maybe (Index 32, BitVector 16)
+zipAddr adr wrM = (,) adr <$> wrM
