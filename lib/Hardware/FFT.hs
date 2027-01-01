@@ -13,19 +13,21 @@ data AGS=Idle|Busy deriving (Eq,Generic,NFDataX,Show)
 data AGU=AGU{ags::AGS,lvl::Index 5,idx::Index 16,mask::BitVector 4}
   deriving(Eq,Generic,NFDataX,Show)
 data AGI=AGI{start::Bool} deriving (Eq,Generic,NFDataX,Show)
-data AGO=AGO{aaddr::BitVector 5,baddr::BitVector 5,taddr::BitVector 4,done::Bool}
+data AGO=AGO{aaddr::BitVector 5,baddr::BitVector 5,taddr::BitVector 4,done::Bool
+  ,wmem::Bool}
   deriving(Eq,Generic,NFDataX,Show)
 
 aguT :: AGU -> AGI -> (AGU,AGO)
-aguT s@AGU{ags=Idle} AGI{start=False} = (s,AGO 0 0 0 True)
-aguT s@AGU{ags=Idle} AGI{start=True}  = (s{ags=Busy,lvl=0,idx=0,mask=0},AGO 0 0 0 True)
+aguT s@AGU{ags=Idle} AGI{start=False} = (s,AGO 0 0 0 True False)
+aguT s@AGU{ags=Idle} AGI{start=True}  = (s{ags=Busy,lvl=0,idx=0,mask=0},AGO 0 0 0 True False)
 aguT s@AGU{ags=Busy} _
-  | idx s/=maxBound=
-    let (a,b)=dataAddr$bitCoerce (resize (idx s)::Index 32)
-        t=mask s.&.bitCoerce (idx s)
-    in (s{idx=idx s+1},AGO a b t False)
-  | lvl s/=maxBound=(s{lvl=lvl s+1,idx=0,mask=1+>>.mask s},undefined)
+  | idx s/=maxBound=(s{idx=idx s+1},AGO a b t False False)
+  | lvl s/=maxBound=
+    (s{lvl=lvl s+1,idx=0,mask=1+>>.mask s},AGO a b t False False)
   | otherwise=(undefined,undefined)
+  where
+    (a,b)=dataAddr$bitCoerce (resize (idx s)::Index 32)
+    t=mask s.&.bitCoerce (idx s)
 
 dataAddr :: (Bits a, Num a)=> a -> (a,a)
 dataAddr j = (rotateL (j*2) 5,rotateL (j*2+1) 5)
