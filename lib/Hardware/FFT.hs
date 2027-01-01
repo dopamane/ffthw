@@ -59,7 +59,7 @@ mult x y=register(0:+0)$register(0:+0)$(:+)<$>register 0 (ac-bd)<*>register 0 (a
     a=ext.realPart<$>x
     b=ext.imagPart<$>x
     c=ext.realPart<$>y
-    d=ext.realPart<$>y
+    d=ext.imagPart<$>y
     ext=unpack.signExtend.pack
 
 chop :: Signal dom (Complex Int32) -> Signal dom (Complex Int16)
