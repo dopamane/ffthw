@@ -3,7 +3,7 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE NoImplicitPrelude #-}
 
-module Hardware.FFT () where
+module Hardware.FFT (AGS(..),AGU(..),AGI(..),AGO(..),aguT) where
 
 import Clash.Prelude
 import Data.Complex
@@ -26,11 +26,10 @@ aguT s@AGU{ags=Busy} _
     (s{lvl=lvl s+1,idx=0,mask=1+>>.mask s},AGO a b t False False)
   | otherwise=(undefined,undefined)
   where
-    (a,b)=dataAddr$bitCoerce (resize (idx s)::Index 32)
+    j=bitCoerce (resize (idx s)::Index 32)
+    a=v2bv$rotateLeft (bv2v$2*j) (lvl s)
+    b=v2bv$rotateLeft (bv2v$2*j+1) (lvl s)
     t=mask s.&.bitCoerce (idx s)
-
-dataAddr :: (Bits a, Num a)=> a -> (a,a)
-dataAddr j = (rotateL (j*2) 5,rotateL (j*2+1) 5)
 
 -- | butterfly 5 cycle: twiddle,a,b
 bfu :: HiddenClockResetEnable dom => Signal dom (Complex Int16) -> Signal dom (Complex Int16)
