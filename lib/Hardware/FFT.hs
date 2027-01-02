@@ -3,11 +3,21 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE NoImplicitPrelude #-}
 
-module Hardware.FFT (AGS(..),AGU(..),AGI(..),AGO(..),aguT) where
+module Hardware.FFT (fft,AGS(..),AGU(..),AGI(..),AGO(..),aguT) where
 
 import Clash.Prelude
 import Data.Complex
 import Data.Int
+
+fft :: HiddenClockResetEnable dom => Signal dom (Maybe (Complex Int16))
+  -> Signal dom (Maybe (Complex Int16))
+fft = undefined
+  where
+    ago=mealy aguT undefined undefined
+    bank0=bank undefined undefined
+    bank1=bank undefined undefined
+    bfly=bfu twiddle undefined undefined
+    twiddle = undefined
 
 data AGS=Idle|Busy deriving (Eq,Generic,NFDataX,Show)
 data AGU=AGU{ags::AGS,lvl::Index 5,idx::Index 16,mask::BitVector 4}
@@ -68,17 +78,13 @@ chop c=(:+)<$>fmap (repack.realPart) c<*>fmap (repack.imagPart) c
 neg :: Signal dom (Complex Int16) -> Signal dom (Complex Int16)
 neg c = (:+)<$>fmap(negate.realPart)c<*>fmap(negate.imagPart)c
 
-mem :: HiddenClockResetEnable dom => Signal dom (Index 32)
-  -> Signal dom (Maybe (Index 32,BitVector 16)) ->
-  Signal dom (BitVector 16)
-mem = blockRam (replicate d32 0)
-
 mem2 :: HiddenClockResetEnable dom
   => Signal dom (Index 32) -- ^ A read
   -> Signal dom (Index 32) -- ^ B read
   -> Signal dom (Maybe (Index 32,BitVector 16)) -- ^ write
   -> Signal dom (BitVector 16,BitVector 16)
 mem2 aadr badr wrM = (,)<$>mem aadr wrM<*>mem badr wrM
+  where mem = blockRam (replicate d32 0)
 
 -- | (A,B)
 bank :: HiddenClockResetEnable dom
