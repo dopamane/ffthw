@@ -3,7 +3,7 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE NoImplicitPrelude #-}
 
-module Hardware.FFT (fft,AGS(..),AGU(..),AGI(..),AGO(..),aguT) where
+module Hardware.FFT (fft,AGS(..),AGU(..),AGI(..),AGO(..),agu) where
 
 import Clash.Prelude
 import Data.Complex
@@ -13,28 +13,29 @@ fft :: HiddenClockResetEnable dom => Signal dom (Maybe (Complex Int16))
   -> Signal dom (Maybe (Complex Int16))
 fft = undefined
   where
-    ago=mealy aguT undefined undefined
+    ago=mealy agu undefined undefined
     bank0=bank undefined
     bank1=bank undefined
     bs =bfu ts undefined undefined
     ts = twiddle undefined
 
-data AGS=Idle|Busy deriving (Eq,Generic,NFDataX,Show)
-data AGU=AGU{ags::AGS,lvl::Index 5,idx::Index 16,mask::BitVector 4}
+data Bank=B0|B1 deriving(Eq,Generic,NFDataX,Show)
+data AGS=Idle|Load(Index 32)|Busy AGU|Write(Index 32)Bank deriving (Eq,Generic,NFDataX,Show)
+data AGU=AGU{lvl::Index 5,idx::Index 16,mask::BitVector 4}
   deriving(Eq,Generic,NFDataX,Show)
 data AGI=AGI{start::Bool} deriving (Eq,Generic,NFDataX,Show)
 data AGO=AGO{aaddr::BitVector 5,baddr::BitVector 5,taddr::BitVector 4,done::Bool
   ,wmem::Bool}
   deriving(Eq,Generic,NFDataX,Show)
 
-aguT :: AGU -> AGI -> (AGU,AGO)
-aguT s@AGU{ags=Idle} AGI{start=False} = (s,AGO 0 0 0 True False)
-aguT s@AGU{ags=Idle} AGI{start=True}  = (s{ags=Busy,lvl=0,idx=0,mask=0},AGO 0 0 0 True False)
-aguT s@AGU{ags=Busy} _
-  | idx s/=maxBound=(s{idx=idx s+1},AGO a b t False False)
+agu :: AGS -> AGI -> (AGS,AGO)
+agu Idle AGI{start=False} = (Idle,AGO 0 0 0 True False)
+agu Idle AGI{start=True}  = (Busy AGU{lvl=0,idx=0,mask=0},AGO 0 0 0 True False)
+agu (Busy s) _
+  | idx s/=maxBound=(Busy s{idx=idx s+1},AGO a b t False False)
   | lvl s/=maxBound=
-    (s{lvl=lvl s+1,idx=0,mask=1+>>.mask s},AGO a b t False False)
-  | otherwise=(s{ags=Idle},AGO a b t False False)
+    (Busy s{lvl=lvl s+1,idx=0,mask=1+>>.mask s},AGO a b t False False)
+  | otherwise=(Idle,AGO a b t False False)
   where
     j=bitCoerce (resize (idx s)::Index 32)
     a=v2bv$rotateLeft (bv2v$2*j) (lvl s)
